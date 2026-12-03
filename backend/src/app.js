@@ -18,11 +18,28 @@ const aiRoutes = require('./routes/ai');
 const searchRoutes = require('./routes/search');
 
 const app = express();
+app.set('trust proxy', 1);
+
+const allowedOrigins = env.corsOrigin
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+if (process.env.VERCEL_URL) {
+  allowedOrigins.push(`https://${process.env.VERCEL_URL}`);
+}
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  allowedOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+}
 
 app.use(helmet());
 app.use(
   cors({
-    origin: env.corsOrigin.split(',').map((s) => s.trim()),
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
