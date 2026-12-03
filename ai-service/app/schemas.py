@@ -163,13 +163,19 @@ class ReportSummaryResponse(BaseModel):
     notice: Optional[str] = None
 
 
+class InsightRecommendation(BaseModel):
+    title: str
+    impact: str
+    actionType: str
+
+
 class BusinessInsightsResponse(BaseModel):
     headline: str
     summary: str
     trends: List[str]
     operationalIssues: List[str]
     missedOpportunities: List[str]
-    recommendations: List[Dict[str, str]]
+    recommendations: List[InsightRecommendation]
     modelUsed: str
     mode: Literal["live-gemini", "demo-fallback"]
     isFallback: bool

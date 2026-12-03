@@ -17,6 +17,7 @@ from .schemas import (
     QueryResponseDraft,
     MetricsPayload,
     ReportSummaryResponse,
+    InsightRecommendation,
     BusinessInsightsResponse,
 )
 from .gemini_client import (
@@ -84,7 +85,7 @@ class _GeminiInsights(BaseModel):
     trends: List[str]
     operationalIssues: List[str]
     missedOpportunities: List[str]
-    recommendations: List[Dict[str, str]]
+    recommendations: List[InsightRecommendation]
 
 
 SYSTEM_PROMPT = (
