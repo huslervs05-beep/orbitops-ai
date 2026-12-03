@@ -53,14 +53,30 @@ router.get('/', requireAuth, async (req, res, next) => {
       aiClient.getAIStatus(),
     ]);
 
-    const insights = latestAiInsight
-      ? {
-          ...latestAiInsight.outputJson,
-          modelUsed: latestAiInsight.modelUsed,
-          isFallback: latestAiInsight.isFallback,
-          generatedAt: latestAiInsight.createdAt,
-        }
-      : await aiClient.generateInsights('overview', metrics);
+    let insights;
+    if (latestAiInsight && !latestAiInsight.isFallback) {
+      insights = {
+        ...latestAiInsight.outputJson,
+        modelUsed: latestAiInsight.modelUsed,
+        isFallback: latestAiInsight.isFallback,
+        generatedAt: latestAiInsight.createdAt,
+      };
+    } else {
+      insights = await aiClient.generateInsights('overview', metrics);
+      if (insights && !insights.isFallback) {
+        const saved = await prisma.aIResult.create({
+          data: {
+            serviceType: 'BUSINESS_INSIGHTS',
+            modelUsed: insights.modelUsed,
+            isFallback: false,
+            promptSummary: 'Generated overview business insights',
+            outputJson: insights,
+            userId,
+          },
+        });
+        insights.generatedAt = saved.createdAt;
+      }
+    }
 
     const leadStatusChart = [
       { label: 'New', key: 'NEW', count: metrics.newLeads },
