@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum FollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum QueryCategory {
+  PAYMENT
+  ORDER
+  DELIVERY
+  PRODUCT
+  TECHNICAL
+  ACCOUNT
+  REFUND
+  GENERAL
+}
+
+enum QueryStatus {
+  NEW
+  ASSIGNED
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+}
+
+enum ApprovalActionType {
+  FOLLOW_UP_MESSAGE
+  QUERY_RESPONSE
+  OPERATIONAL_ACTION
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String
+  passwordHash   String
+  role           UserRole @default(OPERATOR)
+  companyName    String?
+  n8nWebhookUrl  String?
+  autoScoreLeads Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  leads              Lead[]
+  followUps          FollowUp[]
+  createdQueries     CustomerQuery[] @relation("QueryCreator")
+  assignedQueries    CustomerQuery[] @relation("QueryAssignee")
+  createdApprovals   Approval[]      @relation("ApprovalCreator")
+  reviewedApprovals  Approval[]      @relation("ApprovalReviewer")
+  activityLogs       ActivityLog[]
+  aiResults          AIResult[]
+  notifications      Notification[]
+
+  @@index([email])
+}
+
+model Lead {
+  id         String     @id @default(cuid())
+  code       String
+  name       String
+  email      String?
+  phone      String?
+  company    String
+  source     String     @default("Manual")
+  industry   String     @default("Technology")
+  notes      String     @default("")
+  priority   Priority   @default(MEDIUM)
+  leadScore  Int        @default(50)
+  dealValue  Float      @default(0)
+  status     LeadStatus @default(NEW)
+  category   String?
+  aiSummary  String?
+  ownerId    String
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  owner        User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  followUps    FollowUp[]
+  queries      CustomerQuery[]
+  approvals    Approval[]
+  activityLogs ActivityLog[]
+  aiResults    AIResult[]
+
+  @@index([ownerId, status])
+  @@index([ownerId, priority])
+  @@index([email])
+  @@index([company])
+  @@index([createdAt])
+}
+
+model FollowUp {
+  id                  String         @id @default(cuid())
+  code                String
+  leadId              String
+  userId              String
+  title               String
+  dueDate             DateTime
+  channel             String         @default("Email")
+  priority            Priority       @default(MEDIUM)
+  status              FollowUpStatus @default(PENDING)
+  completedAt         DateTime?
+  aiDraft             String?
+  recommendedNextDate DateTime?
+  notes               String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  lead      Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approvals Approval[]
+
+  @@index([userId, status, dueDate])
+  @@index([leadId])
+}
+
+model CustomerQuery {
+  id                  String        @id @default(cuid())
+  code                String
+  customerName        String
+  customerEmail       String?
+  subject             String
+  message             String
+  category            QueryCategory @default(GENERAL)
+  priority            Priority      @default(MEDIUM)
+  urgencyScore        Int           @default(50)
+  sentiment           String        @default("Neutral")
+  status              QueryStatus   @default(NEW)
+  aiSuggestedResponse String?
+  aiNextAction        String?
+  leadId              String?
+  assignedToId        String?
+  createdById         String
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  lead         Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedTo   User?         @relation("QueryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation("QueryCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  approvals    Approval[]
+  activityLogs ActivityLog[]
+  aiResults    AIResult[]
+
+  @@index([createdById, status])
+  @@index([category, priority])
+  @@index([createdAt])
+}
+
+model Approval {
+  id               String             @id @default(cuid())
+  code             String
+  actionType       ApprovalActionType
+  status           ApprovalStatus     @default(PENDING)
+  title            String
+  aiRecommendation String
+  proposedContent  String
+  editedContent    String?
+  executionResult  String?
+  executedAt       DateTime?
+  isAiFallback     Boolean            @default(false)
+  leadId           String?
+  followUpId       String?
+  queryId          String?
+  entityLabel      String?
+  createdById      String
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  lead       Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  followUp   FollowUp?      @relation(fields: [followUpId], references: [id], onDelete: SetNull)
+  query      CustomerQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+  createdBy  User           @relation("ApprovalCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  reviewedBy User?          @relation("ApprovalReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([createdById, status])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  actionType  String
+  category    String
+  description String
+  entityType  String?
+  entityId    String?
+  entityLabel String?
+  metadata    Json?
+  userId      String?
+  leadId      String?
+  queryId     String?
+  createdAt   DateTime @default(now())
+
+  user  User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lead  Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  query CustomerQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, category])
+  @@index([createdAt])
+  @@index([leadId])
+}
+
+model AIResult {
+  id            String   @id @default(cuid())
+  serviceType   String
+  modelUsed     String
+  isFallback    Boolean  @default(false)
+  promptSummary String?
+  outputJson    Json
+  leadId        String?
+  queryId       String?
+  userId        String?
+  createdAt     DateTime @default(now())
+
+  lead  Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  query CustomerQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+  user  User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([queryId])
+  @@index([userId, serviceType])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}

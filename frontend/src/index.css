@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface: #f5f6fa;
+  --surface-low: #ffffff;
+  --surface-container: #ffffff;
+  --surface-high: #eceff5;
+  --surface-highest: #e1e6f0;
+  --on-surface: #0f172a;
+  --on-surface-variant: #334155;
+  --outline: #64748b;
+  --outline-variant: #cbd5e1;
+  --primary: #008291;
+  --primary-text: #005b66;
+  --on-primary: #ffffff;
+  --secondary: #4f46e5;
+  --tertiary: #b45309;
+  --error: #dc2626;
+  --success: #15803d;
+}
+
+.dark {
+  --surface: #131318;
+  --surface-low: #1b1b20;
+  --surface-container: #1f1f24;
+  --surface-high: #2a292f;
+  --surface-highest: #35343a;
+  --on-surface: #e4e1e9;
+  --on-surface-variant: #b9cacb;
+  --outline: #849495;
+  --outline-variant: #3b494b;
+  --primary: #00f0ff;
+  --primary-text: #dbfcff;
+  --on-primary: #00363a;
+  --secondary: #c0c1ff;
+  --tertiary: #fed639;
+  --error: #ffb4ab;
+  --success: #4ade80;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--outline-variant);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--surface-container) 88%, transparent);
+  backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+}
+
+.cyber-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--outline-variant) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--outline-variant) 18%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
